@@ -1,293 +1,100 @@
-# 🏬 Retail Chain Sales Analytics Platform  
+# Retail Chain Sales Analytics Platform
 
-An End-to-End Retail Data Engineering & Analytics Solution built using **Python, Apache Spark, Snowflake, Advanced SQL, and Power BI**.
-
-This project demonstrates the complete lifecycle of building a scalable data platform — from raw CSV ingestion to enterprise-grade analytics dashboards with security, optimization, and governance.
+An end-to-end enterprise data engineering and business intelligence solution designed to ingest, transform, govern, and visualize multi-store retail transactional data. Built using **Python, Apache Spark, Snowflake, Advanced SQL, and Power BI**, the platform transitions fragmented CSV reporting into a governed, low-latency Star Schema data warehouse.
 
 ---
 
-# 📌 1️⃣ Problem Statement
+## Architecture & Data Flow
 
-Retail businesses generate large volumes of transactional sales data across multiple stores and regions. However:
+The platform implements a decoupled, multi-stage medallion-style pipeline supporting both historical batch loads and simulated real-time order streams:
 
-- Data exists in raw CSV formats.
-- No centralized data warehouse.
-- Limited real-time KPI visibility.
-- Manual reporting processes.
-- No structured security or governance.
-
-## 🎯 Objective
-
-Design and implement a scalable Retail Analytics Platform that:
-
-- Centralizes retail data into Snowflake  
-- Implements an enterprise Star Schema  
-- Supports Batch & Streaming processing  
-- Enables Advanced SQL analytics  
-- Ensures performance optimization  
-- Implements RBAC & Data Masking  
-- Delivers executive-level BI dashboards  
+1. **Ingestion Layer (`Raw data/`, `ETL Pipeline/`)**: Validates raw retail CSV extracts for schema compliance, data types, and null anomalies before staging.
+2. **Distributed Processing (`Apache_Spark_batch + streaming/`)**:
+   - **Batch Engine**: Standardizes attributes, deduplicates records, and computes historical store- and category-level aggregations.
+   - **Structured Streaming**: Simulates continuous point-of-sale (POS) event ingestion for near real-time KPI updates.
+3. **Enterprise Data Warehouse (`Star Schema SQL/`, `Warehouse/`)**: Loads curated datasets into a dimensional **Star Schema** in Snowflake optimized for analytical read performance.
+4. **Optimization & Governance (`snowflake_optimization.sql`, `Security_RBAC_Data Masking_ Governance.sql`)**: Enforces Role-Based Access Control (RBAC), dynamic PII masking, table clustering, and compute cost controls.
+5. **Analytics & BI Layer (`Data Visualization (POWER BI)/`)**: Connects Power BI directly to Snowflake analytical views to surface executive KPIs.
 
 ---
 
-# 🏗 2️⃣ Architecture Overview
+## Dimensional Data Model (Star Schema)
 
-The system follows a layered enterprise architecture:
+To eliminate complex multi-table joins and accelerate BI query execution, the warehouse is modeled around a central transactional fact table surrounded by four conformed dimensions:
 
-## 🔹 Data Sources
-- Raw Retail Sales CSV Files  
-- Simulated Streaming Input  
-- External Operational Data  
-
-## 🔹 Data Ingestion
-- Python ETL Pipeline  
-- Apache Spark Batch Processing  
-- Apache Spark Structured Streaming  
-
-## 🔹 Data Processing
-- Data Cleaning  
-- Column Standardization  
-- Business Logic Transformations  
-- KPI Aggregations  
-- Window Function Calculations  
-
-## 🔹 Data Warehouse (Snowflake)
-
-Star Schema Design:
-
-- FACT_SALES  
-- DIM_CUSTOMER  
-- DIM_PRODUCT  
-- DIM_STORE  
-- DIM_DATE  
-
-## 🔹 Performance & Governance
-- Clustering Keys  
-- Time Travel  
-- Role-Based Access Control (RBAC)  
-- Dynamic Data Masking  
-- Resource Monitoring  
-
-## 🔹 Analytics Layer
-- Power BI Executive Dashboard  
-- Snowflake Dashboards  
+| Table Name | Type | Key Attributes & Grain |
+| :--- | :--- | :--- |
+| **`FACT_SALES`** | Fact | Grain: One row per line item per order. Tracks `Sales_Amount`, `Quantity`, `Discount`, and `Profit` linked via foreign keys (`Product_ID`, `Customer_ID`, `Store_ID`, `Date_ID`). |
+| **`DIM_CUSTOMER`** | Dimension | Customer demographics, loyalty tier, and geographic segmentation attributes (protected via Dynamic Data Masking). |
+| **`DIM_PRODUCT`** | Dimension | Product SKU, item name, category, sub-category, and unit cost metadata. |
+| **`DIM_STORE`** | Dimension | Store location, region, store size, and operational manager details. |
+| **`DIM_DATE`** | Dimension | Calendar hierarchy (`Day`, `Week`, `Month`, `Quarter`, `Year`, `Is_Weekend`) for time-intelligence calculations. |
 
 ---
 
-# 📊 3️⃣ Data Warehouse Design
+## Key Engineering Implementations
 
-This project uses a **Star Schema** optimized for analytical workloads.
+### 1. Advanced Analytical SQL (`Advanced_sql_analytics.sql`)
+Engineered complex analytical queries using Common Table Expressions (CTEs) and window functions (`ROW_NUMBER()`, `RANK()`, `LAG()`, `LEAD()`, `NTILE()`) to solve core retail business questions:
+- **Revenue Trends & Growth**: Month-over-Month (MoM) and Year-over-Year (YoY) revenue variance and cumulative running totals.
+- **Product Performance**: Top-performing SKUs partitioned by product category and fiscal year.
+- **Customer Segmentation**: Revenue-based decile segmentation (`NTILE(10)`) and customer lifetime value (CLV) ranking.
 
-## ⭐ Fact Table
+### 2. Snowflake Performance Optimization (`snowflake_optimization.sql`)
+- **Micro-Partition Pruning**: Applied composite clustering keys on `(ORDER_DATE, STORE_ID)` within `FACT_SALES` to minimize full table scans on time-series queries.
+- **Compute & Cost Governance**: Configured virtual warehouse auto-suspend policies (60s idle timeout) and resource monitors to prevent credit overruns.
+- **Resilience & Semi-Structured Support**: Enabled Snowflake Time Travel for point-in-time recovery and `VARIANT` parsing for nested JSON operational metadata.
 
-**FACT_SALES**
-
-- Sales_Amount  
-- Quantity  
-- Discount  
-- Profit  
-- Product_ID  
-- Customer_ID  
-- Store_ID  
-- Date_ID  
-
-## ⭐ Dimension Tables
-
-- DIM_CUSTOMER  
-- DIM_PRODUCT  
-- DIM_STORE  
-- DIM_DATE  
-
-### ✅ Why Star Schema?
-
-- Faster aggregations  
-- Simplified joins  
-- Optimized for BI tools  
-- Industry-standard analytics model  
+### 3. Enterprise Security & Governance (`Security_RBAC_Data Masking_ Governance.sql`)
+- **Role-Based Access Control (RBAC)**: Implemented a least-privilege role hierarchy (`DATA_ENGINEER`, `BI_ANALYST`, `EXECUTIVE_VIEWER`) separating DDL/DML ownership from read-only reporting access.
+- **Dynamic Data Masking**: Applied conditional masking policies on sensitive customer columns (e.g., email, phone, address) so PII is obfuscated at query runtime for non-privileged roles.
 
 ---
 
-# 🔎 4️⃣ Advanced SQL Implementation
+## Executive BI Dashboard (`Data Visualization (POWER BI)/`)
 
-Implemented advanced analytical SQL concepts:
-
-- Common Table Expressions (CTE)  
-- Window Functions:
-  - ROW_NUMBER()  
-  - RANK()  
-  - LAG()  
-  - LEAD()  
-- Running Totals  
-- Year-over-Year Growth  
-- Partitioning  
-- Performance tuning  
-
-## 📌 Business Use Cases
-
-- Top-selling products per year  
-- YoY revenue growth  
-- Monthly revenue trends  
-- Customer revenue ranking  
-- Sales decile segmentation  
+The Power BI reporting suite connects directly to Snowflake curated views, providing stakeholders with drill-down visibility across:
+- **Core KPIs**: Total Revenue, Net Profit Margin, Average Order Value (AOV), Total Order Volume, and YoY Growth %.
+- **Trend & Mix Analysis**: Monthly revenue trajectories, category/sub-category revenue contribution, and regional store performance.
+- **Customer & Product Insights**: Top 5 revenue-generating products and customer segment purchasing behavior.
 
 ---
 
-# 🔄 5️⃣ ETL Pipeline
+## Repository Structure
 
-Developed a structured Python-based ETL pipeline:
-
-## Extraction
-- Read raw CSV files  
-- Schema validation  
-- Null value detection  
-
-## Transformation
-- Column standardization  
-- Date conversion  
-- Numeric validation  
-- Deduplication  
-- KPI preparation  
-
-## Loading
-- Incremental data loading into Snowflake  
-- Batch ingestion support  
-
----
-
-# ⚡ 6️⃣ Apache Spark (Batch + Streaming)
-
-## Batch Processing
-- Large-scale aggregations  
-- Historical KPI computation  
-- Monthly & yearly revenue calculations  
-
-## Structured Streaming
-- Simulated real-time ingestion  
-- Incremental data updates  
-- Near real-time analytics support  
-
-Spark enables distributed processing, scalability, and fault tolerance.
-
----
-
-# ❄ 7️⃣ Snowflake Optimization
-
-Implemented Snowflake performance features:
-
-- Clustering on ORDER_DATE & STORE_ID  
-- Warehouse Auto-Suspend  
-- Query Result Caching  
-- Resource Monitoring  
-- Time Travel Recovery  
-- Semi-Structured Data Handling (VARIANT)  
-
----
-
-# 🔐 8️⃣ Security & Governance
-
-Enterprise-level controls implemented:
-
-- Role-Based Access Control (RBAC)  
-- Least Privilege Access Model  
-- Dynamic Data Masking Policies  
-- Secure warehouse usage  
-- Audit monitoring  
-
----
-
-# 📈 9️⃣ Executive Dashboard
-
-Interactive BI dashboard includes:
-
-- Total Revenue  
-- Revenue Growth %  
-- Average Order Value  
-- Total Orders  
-- Category-wise Revenue  
-- Monthly Sales Trends  
-- Top 5 Products  
-- Customer Segmentation  
-
-### Tools Used:
-- Power BI  
-- Snowflake Dashboard  
-
----
-
-# 🗂 1️⃣0️⃣ Project Structure
-
-```
+```text
 Retail-Chain-Sales-Analytics-Platform/
-│
-├── Apache_Spark_batch + streaming/
-├── Cleaned data/
-├── Data Visualization (POWER BI)/
-├── ETL Pipeline/
-├── Raw data/
-├── Star Schema SQL/
-├── Warehouse/
-│
-├── Advanced_sql_analytics.sql
-├── Project Presentation.pdf
-├── README.md
-├── Security_RBAC_Data Masking_ Governance.sql
-├── snowflake_optimization.sql
+├── Apache_Spark_batch + streaming/   # PySpark batch aggregation & Structured Streaming scripts
+├── Cleaned data/                     # Standardized datasets post-ETL validation
+├── Data Visualization (POWER BI)/    # Power BI (.pbix) executive dashboard files
+├── ETL Pipeline/                     # Python extraction, cleaning, and Snowflake loader modules
+├── Raw data/                         # Source retail transactional CSV files
+├── Star Schema SQL/                  # DDL scripts for FACT_SALES and Dimension tables
+├── Warehouse/                        # Warehouse staging and schema configuration scripts
+├── Advanced_sql_analytics.sql        # Window functions, CTEs, YoY growth, and ranking queries
+├── Project Presentation.pdf          # Architectural walkthrough and project deck
+├── Security_RBAC_Data Masking_ Governance.sql  # RBAC roles and PII masking policies
+└── snowflake_optimization.sql        # Clustering keys, caching, and resource monitors
 ```
 
-This modular structure ensures:
+---
 
-- Clean separation of concerns  
-- Maintainable codebase  
-- Enterprise-ready organization  
-- Easy project validation  
+## Setup & Execution Workflow
+
+### Prerequisites
+- Python 3.9+ (`pandas`, `pyspark`, `snowflake-connector-python`)
+- Apache Spark 3.x
+- Snowflake Account (with `ACCOUNTADMIN` or `SYSADMIN` privileges for initial setup)
+- Power BI Desktop
+
+### Step-by-Step Execution
+1. **Provision Warehouse & Schema**: Execute the DDL scripts in `Star Schema SQL/` and `Warehouse/` inside your Snowflake worksheet to initialize the database, virtual warehouse, and Star Schema tables.
+2. **Apply Security & Optimization**: Run `Security_RBAC_Data Masking_ Governance.sql` and `snowflake_optimization.sql` to configure roles, masking policies, and clustering keys.
+3. **Run Python ETL Pipeline**: Execute the ingestion scripts inside `ETL Pipeline/` to validate `Raw data/` and output standardized records to `Cleaned data/`.
+4. **Execute Spark Jobs**: Run the batch and structured streaming notebooks/scripts in `Apache_Spark_batch + streaming/` to process aggregations and load curated records into Snowflake.
+5. **Run Analytical Queries & BI**: Execute `Advanced_sql_analytics.sql` to verify KPI views, then open the `.pbix` file in `Data Visualization (POWER BI)/` and refresh the Snowflake data source connection.
 
 ---
 
-# 🛠 1️⃣1️⃣ Technology Stack
-
-- Python  
-- SQL  
-- Apache Spark  
-- Snowflake  
-- Power BI  
-- Git & GitHub  
-
----
-
-# 🚀 1️⃣2️⃣ Execution Workflow
-
-1. Setup Snowflake Warehouse  
-2. Execute Star Schema SQL  
-3. Run ETL Pipeline  
-4. Execute Spark Batch & Streaming  
-5. Load processed data into Snowflake  
-6. Run Advanced SQL queries  
-7. Connect Power BI to Snowflake  
-8. Build Executive Dashboard  
-
----
-
-# 🌟 1️⃣3️⃣ Key Highlights
-
-✔ End-to-End Data Engineering Pipeline  
-✔ Enterprise Star Schema Design  
-✔ Advanced SQL Analytics  
-✔ Distributed Processing with Spark  
-✔ Snowflake Optimization & Governance  
-✔ Secure RBAC Implementation  
-✔ Executive-Level Dashboard  
-✔ Scalable & Production-Ready Architecture  
-
----
-
-# 👥 Team Members
-
-- Shubhranshu Acharya  
-- Aditya Prakash Acharya  
-- Jyotirmaye Acharya  
-
----
-
-# 📄 License
-
-Developed for academic and professional portfolio demonstration purposes.
+## Author
+**Shubhranshu Acharya**
