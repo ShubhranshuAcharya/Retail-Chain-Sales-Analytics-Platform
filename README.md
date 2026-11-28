@@ -1,5 +1,10 @@
 # Retail Chain Sales Analytics Platform
 
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Apache Spark](https://img.shields.io/badge/Apache%20Spark-E25A1C?style=for-the-badge&logo=apachespark&logoColor=white)
+![Snowflake](https://img.shields.io/badge/Snowflake-29B5E8?style=for-the-badge&logo=snowflake&logoColor=white)
+![Power BI](https://img.shields.io/badge/Power%20BI-F2C811?style=for-the-badge&logo=powerbi&logoColor=black)
+
 An end-to-end enterprise data engineering and business intelligence solution designed to ingest, transform, govern, and visualize multi-store retail transactional data. Built using **Python, Apache Spark, Snowflake, Advanced SQL, and Power BI**, the platform transitions fragmented CSV reporting into a governed, low-latency Star Schema data warehouse.
 
 ---
