@@ -17,7 +17,7 @@ The platform implements a decoupled, multi-stage medallion-style pipeline suppor
 5. **Analytics & BI Layer (`Data Visualization (POWER BI)/`)**: Connects Power BI directly to Snowflake analytical views to surface executive KPIs.
 
 ---
-![Power BI Executive Dashboard](Data Visualization (POWER BI)/Dashboard Image.png)
+<img src="Data Visualization (POWER BI)/Dashboard Image.png" alt="Power BI Executive Dashboard" width="100%">
 
 ## Dimensional Data Model (Star Schema)
 
